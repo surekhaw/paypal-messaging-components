@@ -120,7 +120,9 @@ export const CYSP = ({
                 <SpendingPowerCard content={spendingPower} hideHeadline />
                 <div className="cysp__tiles">
                     {productTiles.payLater.map(tile => {
-                        const view = views.find(productView => productView.meta.product === tile.viewName);
+                        const view = views.find(
+                            productView => productView.meta.product === tile.viewName.toUpperCase()
+                        );
                         return (
                             view && (
                                 <ProductAccordion

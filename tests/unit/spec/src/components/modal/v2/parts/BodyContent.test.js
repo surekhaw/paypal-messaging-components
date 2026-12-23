@@ -101,6 +101,35 @@ describe('CYSP upstream experience', () => {
         expect(schedule).toHaveAttribute('hidden');
     });
 
+    test.each(['lowercase', 'uppercase'])('renders %s tile identifiers against uppercase product views', casing => {
+        loadAccount('DEV_US_MULTI_CYSP', 150);
+        const cysp = mockServerData.views.find(view => view.meta.product === 'CYSP');
+        cysp.content.productTiles.payLater = cysp.content.productTiles.payLater.map(tile => ({
+            ...tile,
+            viewName: casing === 'uppercase' ? tile.viewName.toUpperCase() : tile.viewName.toLowerCase()
+        }));
+        cysp.content.productTiles.payLater[0].body.qualifying =
+            '4 payments of $37.50, starting today.<br />Interest-free. No late fees.';
+        cysp.content.productTiles.payLater[1].body.qualifying =
+            'As low as $52.18/mo or 0% APR up to 6mo.<br />$0 due today. No late fees.';
+        const monthly = mockServerData.views.find(view => view.meta.product === 'PAY_LATER_LONG_TERM');
+        mockServerData.views.push({ ...monthly });
+        const { getByRole, container } = render(<BodyContent />);
+        const messages = container.querySelectorAll('.cysp__message');
+        expect(messages[0]).toHaveTextContent('4 payments of $37.50, starting today.');
+        expect(messages[1]).toHaveTextContent('As low as $52.18/mo or 0% APR up to 6mo.');
+
+        fireEvent.click(getByRole('button', { name: 'Pay in 4' }));
+        const schedule = getByRole('region', { name: 'Pay in 4' });
+        expect(schedule.querySelectorAll('.donut__payment_v5')).toHaveLength(4);
+        expect(within(schedule).getByText('Due today')).toBeInTheDocument();
+
+        fireEvent.click(getByRole('button', { name: 'Pay Monthly' }));
+        const terms = getByRole('region', { name: 'Pay Monthly' });
+        expect(terms.querySelectorAll('.offer__container')).toHaveLength(2);
+        expect(within(terms).getByRole('heading', { name: /15.75.*12 months/ })).toBeInTheDocument();
+    });
+
     test.each(['0', '0.00', '0.000'])(
         'shows zero-APR copy and omits interest when all qualifying offers are %s%%',
         apr => {
